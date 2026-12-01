@@ -12,7 +12,7 @@ workflows:
         XCODE_PROJECT: "ios/App/App.xcodeproj"
         XCODE_SCHEME: "App"
         BUNDLE_ID: "jp.loancalc.app"
-      node: 20
+      node: 22
       xcode: latest
     scripts:
       - name: Restore icon and splash assets
