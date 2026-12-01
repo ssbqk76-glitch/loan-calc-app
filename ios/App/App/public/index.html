@@ -1,0 +1,387 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>住宅ローン計算</title>
+<style>
+:root{ --main:#1d4ed8; --main2:#173e9e; --accent:#e8a020; --bg:#f4f6fa; --card:#fff; --ink:#1d2733; --sub:#5c6a76; --line:#e2e7f0; }
+*{ margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+body{ font-family:"Hiragino Kaku Gothic ProN","Hiragino Sans","Noto Sans JP",sans-serif; background:var(--bg); color:var(--ink); padding-bottom:86px; }
+header{ background:linear-gradient(135deg,var(--main),var(--main2)); color:#fff; padding:16px 18px 14px; position:sticky; top:0; z-index:10; }
+header h1{ font-size:19px; letter-spacing:.03em; }
+header p{ font-size:12px; opacity:.85; margin-top:2px; }
+main{ padding:14px; max-width:640px; margin:0 auto; }
+.screen{ display:none; }
+.screen.active{ display:block; }
+.card{ background:var(--card); border:1px solid var(--line); border-radius:14px; padding:16px; margin-bottom:12px; }
+.card h2{ font-size:16px; margin-bottom:8px; }
+.card h3{ font-size:14px; margin-bottom:6px; }
+.card p, .card li{ font-size:14px; line-height:1.65; }
+.card ul{ padding-left:18px; }
+.small{ font-size:12px; color:var(--sub); line-height:1.6; }
+.hero{ text-align:center; padding:22px 16px; }
+.heroIcon{ width:104px; height:104px; margin:0 auto 10px; border-radius:50%; background:#e8effc; display:flex; align-items:center; justify-content:center; font-size:52px; }
+.badge{ display:inline-block; background:var(--accent); color:#fff; font-size:11px; font-weight:700; border-radius:999px; padding:3px 10px; margin-bottom:8px; }
+.tipBox{ background:#eff4fd; border:1px solid #cfdef8; border-radius:10px; padding:12px; font-size:14px; line-height:1.7; }
+.field{ margin-bottom:12px; }
+.field label{ display:block; font-size:13px; font-weight:700; margin-bottom:5px; }
+.field input, .field select{ width:100%; font-size:16px; padding:10px; border:1px solid var(--line); border-radius:10px; background:#fff; }
+.grid2{ display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+.btn{ display:block; width:100%; background:var(--main); color:#fff; border:none; font-size:16px; font-weight:700; padding:13px; border-radius:12px; cursor:pointer; }
+.btn:active{ opacity:.85; }
+.btn.gold{ background:var(--accent); }
+.btn.ghost{ background:#fff; color:var(--main); border:1.5px solid var(--main); }
+.result{ background:#eff4fd; border:1.5px solid var(--main); border-radius:12px; padding:14px; margin-top:12px; }
+.result .big{ font-size:26px; font-weight:800; color:var(--main2); }
+table.tbl{ width:100%; border-collapse:collapse; font-size:12.5px; }
+table.tbl th, table.tbl td{ border:1px solid var(--line); padding:6px 7px; text-align:right; line-height:1.5; }
+table.tbl th{ background:#eef3fc; text-align:center; white-space:nowrap; }
+table.tbl td:first-child{ text-align:center; }
+.lockCover{ display:flex; align-items:center; gap:8px; background:#fdf6e3; border:1px dashed var(--accent); border-radius:10px; padding:11px 12px; font-size:13.5px; font-weight:700; color:#8a5d05; cursor:pointer; }
+nav{ position:fixed; left:0; right:0; bottom:0; background:#fff; border-top:1px solid var(--line); display:flex; z-index:20; padding-bottom:env(safe-area-inset-bottom); }
+nav button{ flex:1; background:none; border:none; padding:8px 2px 7px; font-size:11px; color:var(--sub); cursor:pointer; white-space:nowrap; }
+nav button .ic{ display:block; font-size:20px; margin-bottom:1px; }
+nav button.on{ color:var(--main); font-weight:700; }
+.sheet{ position:fixed; inset:0; background:rgba(10,20,40,.55); display:none; z-index:50; align-items:flex-end; justify-content:center; }
+.sheet.open{ display:flex; }
+.sheetIn{ background:#fff; width:100%; max-width:640px; border-radius:18px 18px 0 0; padding:20px 18px 26px; }
+.sheetIn h2{ font-size:17px; margin-bottom:8px; }
+.sheetIn li{ font-size:14px; line-height:1.7; }
+.sheetIn ul{ padding-left:18px; margin-bottom:12px; }
+.price{ font-size:24px; font-weight:800; color:var(--main2); text-align:center; margin:10px 0; }
+a{ color:var(--main); }
+.profIcon{ width:88px; height:88px; border-radius:50%; background:#e8effc; display:flex; align-items:center; justify-content:center; font-size:44px; margin:0 auto 8px; }
+</style>
+</head>
+<body>
+<header>
+<h1>🏠 住宅ローン計算</h1>
+<p>毎月の返済額・総利息・繰上返済の効果を計算</p>
+</header>
+<main>
+
+<section id="scr-home" class="screen active">
+<div class="card hero">
+<div class="heroIcon">🏠</div>
+<div class="badge">FP池田のローン計算</div>
+<h2>住宅ローン計算</h2>
+<p>毎月の返済額がいくらになるか、利息は全部でいくらか。<br>借りる前に、数字で確かめましょう。</p>
+</div>
+<div class="card">
+<h2>💡 今日のワンポイント</h2>
+<div class="tipBox" id="dailyTip"></div>
+</div>
+<div class="card">
+<h2>このアプリでできること</h2>
+<ul>
+<li>毎月返済額・総返済額・利息総額の計算（無料）</li>
+<li>元利均等と元金均等の比較</li>
+<li>繰上返済の効果シミュレーション</li>
+<li>借り換えの損得比較（諸費用込み）</li>
+<li>年ごとの返済予定表</li>
+</ul>
+</div>
+<div class="card" id="premiumCard">
+<h2>👑 プレミアム</h2>
+<p>元金均等の比較・繰上返済・借り換え比較・返済予定表が使えます（買い切り¥800）。</p>
+<button class="btn gold" style="margin-top:10px;" onclick="openPaywall()">プレミアムを見る</button>
+</div>
+</section>
+
+<section id="scr-calc" class="screen">
+<div class="card">
+<h2>ローン計算</h2>
+<div class="grid2">
+<div class="field"><label>借入額（万円）</label><input type="number" id="cAmt" inputmode="numeric" value="3000"></div>
+<div class="field"><label>金利（年・%）</label><input type="number" id="cRate" inputmode="decimal" step="0.01" value="1.0"></div>
+</div>
+<div class="grid2">
+<div class="field"><label>返済期間（年）</label><input type="number" id="cYears" inputmode="numeric" value="35"></div>
+<div class="field"><label>ボーナス返済（年2回・1回あたり万円）</label><input type="number" id="cBonus" inputmode="numeric" value="0"></div>
+</div>
+<button class="btn" onclick="runCalc()">計算する</button>
+<div id="calcResult"></div>
+</div>
+<div class="card">
+<h2>元金均等との比較</h2>
+<div id="gankinBox"></div>
+</div>
+<div class="card">
+<h2>返済予定表（年ごと）</h2>
+<div id="schedBox"></div>
+</div>
+</section>
+
+<section id="scr-pre" class="screen">
+<div class="card">
+<h2>繰上返済シミュレーション</h2>
+<p class="small">上の「ローン計算」と同じ条件で計算します。先にローン計算の条件を入力してください。</p>
+</div>
+<div class="card">
+<div class="grid2">
+<div class="field"><label>繰上返済する時期（年後）</label><input type="number" id="pYear" inputmode="numeric" value="5"></div>
+<div class="field"><label>繰上返済額（万円）</label><input type="number" id="pAmt" inputmode="numeric" value="100"></div>
+</div>
+<div class="field"><label>方式</label><select id="pType"><option value="short">期間短縮型（毎月額は同じで早く終わる）</option><option value="reduce">返済額軽減型（期間は同じで毎月額が下がる）</option></select></div>
+<button class="btn" onclick="runPre()">シミュレーションする</button>
+<div id="preResult"></div>
+</div>
+</section>
+
+<section id="scr-refi" class="screen">
+<div class="card">
+<h2>借り換え比較</h2>
+<p class="small">今のローンと借り換え先を比べて、総支払額がどれだけ変わるか計算します。</p>
+</div>
+<div class="card">
+<h3>今のローン</h3>
+<div class="grid2">
+<div class="field"><label>残高（万円）</label><input type="number" id="rBal" inputmode="numeric" value="2500"></div>
+<div class="field"><label>金利（年・%）</label><input type="number" id="rNow" inputmode="decimal" step="0.01" value="1.5"></div>
+</div>
+<div class="field"><label>残り期間（年）</label><input type="number" id="rYears" inputmode="numeric" value="25"></div>
+<h3 style="margin-top:10px;">借り換え先</h3>
+<div class="grid2">
+<div class="field"><label>金利（年・%）</label><input type="number" id="rNew" inputmode="decimal" step="0.01" value="0.8"></div>
+<div class="field"><label>諸費用（万円）</label><input type="number" id="rCost" inputmode="numeric" value="60"></div>
+</div>
+<button class="btn" onclick="runRefi()">比較する</button>
+<div id="refiResult"></div>
+</div>
+</section>
+
+<section id="scr-prof" class="screen">
+<div class="card hero">
+<div class="profIcon">🧑‍🏫</div>
+<h2>FP池田</h2>
+<p>AFP／FP1級取得に向けて勉強中。<br>お金の基礎をやさしく発信しています。</p>
+</div>
+<div class="card">
+<h2>リンク</h2>
+<p>𝕏：<a href="https://x.com/ssbqk767" target="_blank" rel="noopener">@ssbqk767</a></p>
+<p style="margin-top:6px;">YouTube：<a href="https://www.youtube.com/@IkedaFP" target="_blank" rel="noopener">FP池田チャンネル</a></p>
+</div>
+<div class="card">
+<h2>ご注意</h2>
+<p class="small">このアプリの計算は概算です。金利は全期間固定として計算しており、変動金利の見直し、手数料・保証料、税金、住宅ローン控除などは含みません。実際の返済額は金融機関の返済予定表でご確認ください。特定の金融機関や商品の推奨はしていません。</p>
+</div>
+<div class="card" id="profPremiumCard">
+<h2>👑 プレミアム</h2>
+<button class="btn gold" onclick="openPaywall()">プレミアムを見る（¥800・買い切り）</button>
+</div>
+</section>
+
+</main>
+
+<nav>
+<button data-scr="scr-home" class="on"><span class="ic">🏠</span>ホーム</button>
+<button data-scr="scr-calc"><span class="ic">🧮</span>計算</button>
+<button data-scr="scr-pre"><span class="ic">⏩</span>繰上返済</button>
+<button data-scr="scr-refi"><span class="ic">🔄</span>借り換え</button>
+<button data-scr="scr-prof"><span class="ic">👤</span>プロフィール</button>
+</nav>
+
+<div class="sheet" id="paywall">
+<div class="sheetIn">
+<h2>👑 プレミアム（買い切り）</h2>
+<ul>
+<li>元金均等返済との比較</li>
+<li>繰上返済シミュレーション（期間短縮・返済額軽減）</li>
+<li>借り換え比較（諸費用込み）</li>
+<li>年ごとの返済予定表</li>
+</ul>
+<div class="price">¥800</div>
+<button class="btn gold" id="buyBtn">購入する</button>
+<button class="btn ghost" id="restoreBtn" style="margin-top:8px;">購入を復元する</button>
+<button class="btn ghost" style="margin-top:8px; border:none; color:var(--sub);" onclick="closePaywall()">閉じる</button>
+<p class="small" id="payNote" style="margin-top:8px;">※これはプレビュー版です。購入ボタンでそのまま解放されます（実際の課金はApp Store版で行われます）。</p>
+</div>
+</div>
+
+<script>
+const navBtns = document.querySelectorAll('nav button');
+navBtns.forEach(b=>b.addEventListener('click', ()=>{
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  document.getElementById(b.dataset.scr).classList.add('active');
+  navBtns.forEach(x=>x.classList.toggle('on', x===b));
+  window.scrollTo(0,0);
+}));
+
+const TIPS = [
+'金利が0.1%違うと、3,000万円・35年では総返済額が約60万円変わります。金利だけでなく諸費用まで含めて比べましょう。',
+'繰上返済は早い時期ほど利息の節約効果が大きいです。ただし手元の貯蓄を減らしすぎないことも大切です。',
+'変動金利は「5年ルール」「125%ルール」がある商品が多く、急に返済額が跳ね上がらない仕組みになっています。',
+'元金均等は元利均等より総利息が少なくなりますが、最初のうちの毎月返済額は高くなります。',
+'借り換えの目安は「金利差1%以上・残高1,000万円以上・残り期間10年以上」と言われますが、諸費用込みで計算することが大切です。',
+'返済負担率は年収の25%以内が一つの目安。ボーナス返済に頼りすぎると、ボーナスが減ったときに苦しくなります。'
+];
+document.getElementById('dailyTip').textContent = TIPS[new Date().getDate() % TIPS.length];
+
+let premium = false;
+try { premium = localStorage.getItem('loanPremium') === '1'; } catch(e) {}
+
+function yen(v){ return Math.round(v).toLocaleString() + '円'; }
+function manYen(v){ return (Math.round(v/100)/100).toLocaleString() + '万円'; }
+
+// 月次シミュレーション。opts: {type:'equal'|'principal', bonusYen, prepay:{month, amtYen, mode}}
+function simulate(loanYen, ratePct, years, opts){
+  opts = opts || {};
+  const r = ratePct / 100 / 12;
+  const n = years * 12;
+  let bal = loanYen;
+  let pay;
+  if(opts.type === 'principal'){ pay = null; }
+  else { pay = r === 0 ? loanYen / n : loanYen * r / (1 - Math.pow(1 + r, -n)); }
+  const prinPart = loanYen / n;
+  let total = 0, interest = 0, month = 0;
+  const yearly = [];
+  let repaid = false;
+  for(month = 1; month <= n + 600; month++){
+    if(bal <= 0.5){ repaid = true; month--; break; }
+    const intM = bal * r;
+    let prin;
+    if(opts.type === 'principal'){ prin = Math.min(prinPart, bal); }
+    else { prin = Math.min(pay - intM, bal); }
+    let extra = 0;
+    if(opts.bonusYen && month % 6 === 0){ extra = Math.min(opts.bonusYen, bal - prin); if(extra < 0) extra = 0; }
+    bal -= (prin + extra);
+    interest += intM; total += prin + extra + intM;
+    const yi = Math.floor((month - 1) / 12);
+    if(!yearly[yi]) yearly[yi] = { pay:0, int:0, bal:0 };
+    yearly[yi].pay += prin + extra + intM; yearly[yi].int += intM; yearly[yi].bal = Math.max(0, bal);
+    if(opts.prepay && month === opts.prepay.month && bal > 0){
+      const pp = Math.min(opts.prepay.amtYen, bal);
+      bal -= pp; total += pp;
+      yearly[yi].pay += pp; yearly[yi].bal = Math.max(0, bal);
+      if(opts.prepay.mode === 'reduce' && opts.type !== 'principal'){
+        const remain = n - month;
+        if(remain > 0){ pay = r === 0 ? bal / remain : bal * r / (1 - Math.pow(1 + r, -remain)); }
+      }
+    }
+    if(bal <= 0.5){ repaid = true; break; }
+  }
+  return { monthlyPay: opts.type === 'principal' ? prinPart + loanYen * r : pay, total: total, interest: interest, months: month, yearly: yearly };
+}
+
+function loanInputs(){
+  return {
+    amt: (+document.getElementById('cAmt').value || 0) * 10000,
+    rate: +document.getElementById('cRate').value || 0,
+    years: +document.getElementById('cYears').value || 0,
+    bonus: (+document.getElementById('cBonus').value || 0) * 10000
+  };
+}
+
+function runCalc(){
+  const inp = loanInputs();
+  if(inp.amt <= 0 || inp.years <= 0){ alert('借入額と期間を入力してください。'); return; }
+  const res = simulate(inp.amt, inp.rate, inp.years, { type:'equal', bonusYen: inp.bonus });
+  let html = '<div class="result"><p class="small">毎月の返済額（元利均等）</p><p class="big">' + yen(res.monthlyPay) + '</p>' +
+    (inp.bonus > 0 ? '<p>＋ボーナス返済：' + yen(inp.bonus) + ' × 年2回</p>' : '') +
+    '<p style="margin-top:6px;">総返済額：' + yen(res.total) + '<br>利息総額：' + yen(res.interest) + '<br>完済まで：' + Math.floor(res.months/12) + '年' + (res.months%12) + 'か月</p></div>';
+  document.getElementById('calcResult').innerHTML = html;
+  const gBox = document.getElementById('gankinBox');
+  const sBox = document.getElementById('schedBox');
+  if(!premium){
+    gBox.innerHTML = '<div class="lockCover" onclick="openPaywall()">🔒 元金均等との比較（プレミアム）</div>';
+    sBox.innerHTML = '<div class="lockCover" onclick="openPaywall()">🔒 返済予定表（プレミアム）</div>';
+    return;
+  }
+  const g = simulate(inp.amt, inp.rate, inp.years, { type:'principal', bonusYen: inp.bonus });
+  gBox.innerHTML = '<table class="tbl"><tr><th></th><th>元利均等</th><th>元金均等</th></tr>' +
+    '<tr><td>最初の月</td><td>' + yen(res.monthlyPay) + '</td><td>' + yen(g.monthlyPay) + '</td></tr>' +
+    '<tr><td>利息総額</td><td>' + yen(res.interest) + '</td><td>' + yen(g.interest) + '</td></tr>' +
+    '<tr><td>総返済額</td><td>' + yen(res.total) + '</td><td>' + yen(g.total) + '</td></tr></table>' +
+    '<p class="small" style="margin-top:6px;">元金均等は総利息が ' + yen(res.interest - g.interest) + ' 少なくなりますが、借入当初の毎月返済額は高くなります。</p>';
+  let rows = res.yearly.map((y, i)=>'<tr><td>' + (i+1) + '年目</td><td>' + yen(y.pay) + '</td><td>' + yen(y.int) + '</td><td>' + yen(y.bal) + '</td></tr>').join('');
+  sBox.innerHTML = '<table class="tbl"><tr><th>年</th><th>年間返済額</th><th>うち利息</th><th>年末残高</th></tr>' + rows + '</table>';
+}
+
+function runPre(){
+  if(!premium){ openPaywall(); return; }
+  const inp = loanInputs();
+  if(inp.amt <= 0 || inp.years <= 0){ alert('先に「計算」タブで借入額・金利・期間を入力してください。'); return; }
+  const pMonth = (+document.getElementById('pYear').value || 0) * 12;
+  const pAmt = (+document.getElementById('pAmt').value || 0) * 10000;
+  const mode = document.getElementById('pType').value;
+  const base = simulate(inp.amt, inp.rate, inp.years, { type:'equal', bonusYen: inp.bonus });
+  const after = simulate(inp.amt, inp.rate, inp.years, { type:'equal', bonusYen: inp.bonus, prepay:{ month:pMonth, amtYen:pAmt, mode:mode } });
+  let html = '<div class="result"><p class="small">利息の節約額</p><p class="big">' + yen(base.interest - after.interest) + '</p>';
+  if(mode === 'short'){
+    html += '<p style="margin-top:6px;">完済時期：' + Math.floor(base.months/12) + '年' + (base.months%12) + 'か月 → ' + Math.floor(after.months/12) + '年' + (after.months%12) + 'か月（' + (base.months - after.months) + 'か月短縮）</p>';
+  } else {
+    html += '<p style="margin-top:6px;">毎月返済額：' + yen(base.monthlyPay) + ' → ' + yen(after.monthlyPay) + '</p>';
+  }
+  html += '<p class="small" style="margin-top:6px;">※繰上返済手数料がかかる場合は別途考慮してください。</p></div>';
+  document.getElementById('preResult').innerHTML = html;
+}
+
+function runRefi(){
+  if(!premium){ openPaywall(); return; }
+  const bal = (+document.getElementById('rBal').value || 0) * 10000;
+  const now = +document.getElementById('rNow').value || 0;
+  const years = +document.getElementById('rYears').value || 0;
+  const nw = +document.getElementById('rNew').value || 0;
+  const cost = (+document.getElementById('rCost').value || 0) * 10000;
+  if(bal <= 0 || years <= 0){ alert('残高と残り期間を入力してください。'); return; }
+  const a = simulate(bal, now, years, { type:'equal' });
+  const b = simulate(bal, nw, years, { type:'equal' });
+  const diff = a.total - (b.total + cost);
+  document.getElementById('refiResult').innerHTML = '<div class="result"><p class="small">' + (diff >= 0 ? '借り換えで得になる金額' : '借り換えの結果') + '</p><p class="big">' + (diff >= 0 ? yen(diff) + ' おトク' : yen(-diff) + ' 損') + '</p>' +
+    '<p style="margin-top:6px;">今のまま：総返済 ' + yen(a.total) + '（毎月 ' + yen(a.monthlyPay) + '）<br>借り換え後：総返済 ' + yen(b.total) + ' ＋ 諸費用 ' + yen(cost) + '（毎月 ' + yen(b.monthlyPay) + '）</p></div>';
+}
+
+function openPaywall(){
+  if(premium){ alert('プレミアムは有効です。'); return; }
+  document.getElementById('paywall').classList.add('open');
+}
+function closePaywall(){ document.getElementById('paywall').classList.remove('open'); }
+function applyLocks(){
+  if(premium){
+    document.getElementById('premiumCard').innerHTML = '<h2>👑 プレミアム有効</h2><p>全コンテンツをご利用いただけます。ありがとうございます。</p>';
+    document.getElementById('profPremiumCard').style.display = 'none';
+  } else {
+    document.getElementById('gankinBox').innerHTML = '<div class="lockCover" onclick="openPaywall()">🔒 元金均等との比較（プレミアム）</div>';
+    document.getElementById('schedBox').innerHTML = '<div class="lockCover" onclick="openPaywall()">🔒 返済予定表（プレミアム）</div>';
+    document.getElementById('preResult').innerHTML = '<div class="lockCover" onclick="openPaywall()">🔒 繰上返済シミュレーション（プレミアム）</div>';
+    document.getElementById('refiResult').innerHTML = '<div class="lockCover" onclick="openPaywall()">🔒 借り換え比較（プレミアム）</div>';
+  }
+}
+function unlockPremium(){
+  try { localStorage.setItem('loanPremium', '1'); } catch(e) {}
+  premium = true;
+  closePaywall();
+  applyLocks();
+  alert('プレミアムが有効になりました。ありがとうございます。');
+}
+const NP = (window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.NativePurchases) || null;
+const PRODUCT_ID = 'jp.loancalc.app.premium';
+if(NP){ var pn = document.getElementById('payNote'); if(pn) pn.style.display = 'none'; }
+document.getElementById('buyBtn').addEventListener('click', async ()=>{
+  if(!NP){ unlockPremium(); return; }
+  try { await NP.purchaseProduct({ productIdentifier: PRODUCT_ID }); unlockPremium(); } catch(e) {}
+});
+document.getElementById('restoreBtn').addEventListener('click', async ()=>{
+  if(premium){ alert('プレミアムは有効です。'); closePaywall(); return; }
+  if(!NP){ alert('復元できる購入が見つかりませんでした（プレビュー版では購入ボタンで解放されます）。'); return; }
+  try {
+    await NP.restorePurchases();
+    const res = await NP.getPurchases();
+    const owned = ((res && res.purchases) || []).some(p=>p.productIdentifier===PRODUCT_ID);
+    if(owned){ unlockPremium(); } else { alert('購入履歴が見つかりませんでした。'); }
+  } catch(e) { alert('復元に失敗しました。通信環境をご確認ください。'); }
+});
+if(NP){
+  NP.getPurchases().then(res=>{
+    const owned = ((res && res.purchases) || []).some(p=>p.productIdentifier===PRODUCT_ID);
+    if(owned && !premium){
+      try { localStorage.setItem('loanPremium', '1'); } catch(e) {}
+      premium = true; applyLocks();
+    }
+  }).catch(()=>{});
+}
+applyLocks();
+</script>
+</body>
+</html>

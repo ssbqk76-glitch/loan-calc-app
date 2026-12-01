@@ -355,11 +355,32 @@ function unlockPremium(){
   applyLocks();
   alert('プレミアムが有効になりました。ありがとうございます。');
 }
-document.getElementById('buyBtn').addEventListener('click', unlockPremium);
-document.getElementById('restoreBtn').addEventListener('click', ()=>{
-  if(premium){ alert('プレミアムは有効です。'); closePaywall(); }
-  else { alert('復元できる購入が見つかりませんでした（プレビュー版では購入ボタンで解放されます）。'); }
+const NP = (window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.NativePurchases) || null;
+const PRODUCT_ID = 'jp.loancalc.app.premium';
+if(NP){ var pn = document.getElementById('payNote'); if(pn) pn.style.display = 'none'; }
+document.getElementById('buyBtn').addEventListener('click', async ()=>{
+  if(!NP){ unlockPremium(); return; }
+  try { await NP.purchaseProduct({ productIdentifier: PRODUCT_ID }); unlockPremium(); } catch(e) {}
 });
+document.getElementById('restoreBtn').addEventListener('click', async ()=>{
+  if(premium){ alert('プレミアムは有効です。'); closePaywall(); return; }
+  if(!NP){ alert('復元できる購入が見つかりませんでした（プレビュー版では購入ボタンで解放されます）。'); return; }
+  try {
+    await NP.restorePurchases();
+    const res = await NP.getPurchases();
+    const owned = ((res && res.purchases) || []).some(p=>p.productIdentifier===PRODUCT_ID);
+    if(owned){ unlockPremium(); } else { alert('購入履歴が見つかりませんでした。'); }
+  } catch(e) { alert('復元に失敗しました。通信環境をご確認ください。'); }
+});
+if(NP){
+  NP.getPurchases().then(res=>{
+    const owned = ((res && res.purchases) || []).some(p=>p.productIdentifier===PRODUCT_ID);
+    if(owned && !premium){
+      try { localStorage.setItem('loanPremium', '1'); } catch(e) {}
+      premium = true; applyLocks();
+    }
+  }).catch(()=>{});
+}
 applyLocks();
 </script>
 </body>
